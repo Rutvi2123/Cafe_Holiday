@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Canteen Menu{% endblock %}
+{% block content %}
+<section class="menu-banner">
+  <div class="container menu-banner-inner">
+    <div><span class="eyebrow">SM VITA CDAC · DAILY MENU</span><h1>What are you <em>craving?</em></h1><p>Freshly prepared campus meals, snacks and refreshments.</p></div>
+    <div class="menu-banner-sticker"><strong>GOOD FOOD</strong><span>GOOD MOOD</span><b>✳</b></div>
+  </div>
+</section>
+<section class="container section menu-section">
+  <form class="menu-tools" method="get">
+    <input name="q" value="{{ search }}" placeholder="Search poha, thali, sandwich…" aria-label="Search menu">
+    <select name="category" aria-label="Filter by category"><option value="All">All categories</option>{% for cat in categories %}<option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>{% endfor %}</select>
+    <button class="button button-small">Search menu</button>
+    {% if search or selected_category != 'All' %}<a class="quiet-link" href="{{ url_for('menu') }}">Clear filters</a>{% endif %}
+  </form>
+  {% macro item_card(item) %}
+  <article class="product-card">
+    <div class="product-photo"><img src="{{ item.display_image }}" alt="{{ item.name }}" loading="lazy"><span class="photo-label">{{ item.category }}</span></div>
+    <div class="product-info"><div><h3>{{ item.name }}</h3><p>{{ item.description or 'Freshly prepared at the canteen.' }}</p></div>
+      <div class="product-bottom"><strong>{{ currency }}{{ '%.0f'|format(item.price) }}</strong><form method="post" action="{{ url_for('add_to_cart', item_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="add-button" aria-label="Add {{ item.name }} to cart">+</button></form></div>
+    </div>
+  </article>
+  {% endmacro %}
+  {% if search or selected_category != 'All' %}
+    <div class="menu-group-heading"><div><span class="eyebrow">YOUR SEARCH</span><h2>{{ selected_category if selected_category != 'All' else 'Menu results' }}</h2></div><span class="menu-count">{{ items|length }} items</span></div>
+    <div class="product-grid">{% for item in items %}{{ item_card(item) }}{% else %}<div class="empty-state"><span>🍽️</span><h2>No menu items found.</h2><p>Try another search or browse all canteen categories.</p><a class="button" href="{{ url_for('menu') }}">Show full menu</a></div>{% endfor %}</div>
+  {% else %}
+    {% for group_name, group_subtitle, group_items in menu_groups %}
+      <section class="menu-group {% if group_name == 'Meals & Thalis' %}meal-group{% elif group_name == 'Snacks' %}snack-group{% endif %}">
+        <div class="menu-group-heading"><div><span class="eyebrow">CANTEEN COUNTER</span><h2>{{ group_name }}</h2><p>{{ group_subtitle }}</p></div><span class="menu-count">{{ group_items|length }} items</span></div>
+        <div class="product-grid">{% for item in group_items %}{{ item_card(item) }}{% endfor %}</div>
+      </section>
+    {% endfor %}
+    {% if not menu_groups %}<div class="empty-state"><span>🍽️</span><h2>Menu is being updated.</h2><p>Please check back shortly.</p></div>{% endif %}
+  {% endif %}
+</section>
+{% endblock %}
